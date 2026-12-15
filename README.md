@@ -1,7 +1,8 @@
-# BLINK: 90 differences, 12 levels, 4 worlds, blinking A/B lens, mirror finale
+# BLINK: 90 differences, one lens that catches every lie
 
-Two pictures, one is lying. Sweep the Blink Lens and real differences
-flicker while everything identical holds still.
+Two pictures, one is lying. Sweep the Blink Lens, or hold Space to blink
+the whole frame between A and B: real differences flicker while everything
+identical holds still.
 
 | Campaign | Count |
 | --- | --- |
@@ -48,6 +49,7 @@ stages the deterministic screenshot scenes used for the entry screenshots.
 ## Controls
 
 - Mouse: move the Blink Lens, click either picture to mark a difference
+- Hold Space: blink comparator, both pictures flicker A/B in place
 - H or the HINT button: reveal a region, costs 8 seconds
 - Arrow keys and Enter: keyboard reticle
 - R: restart the level

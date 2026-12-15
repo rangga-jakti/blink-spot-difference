@@ -60,8 +60,7 @@ tickClock(timeoutGame, 999);
 check('clock timeout ends level', timeoutGame.screen === SCREEN.OVER);
 
 const cover = stageShot('cover');
-check('cover shot: 5 found, 4 left', cover.game.foundIds.size === 5 && remainingCount(cover.game) === 4);
-check('cover shot: lens staged', cover.lens !== null);
+check('cover shot: hero title, 3 found, 6 left', cover.game.screen === SCREEN.TITLE && cover.game.foundIds.size === 3 && remainingCount(cover.game) === 6);
 const market = stageShot('market');
 check('market shot: hint active', market.game.hintDiffId !== null);
 const mirror = stageShot('mirror');
