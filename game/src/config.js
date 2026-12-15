@@ -4,7 +4,7 @@ export const STAGE = { width: 1280, height: 720 };
 export const HUD = { height: 96 };
 export const PANEL = { width: 596, height: 520, top: 112, leftX: 24, rightX: 660 };
 export const STRIP = { top: 648, height: 56 };
-export const LENS = { radius: 92, blinkMs: 430 };
+export const LENS = { radius: 76, blinkMs: 430 };
 export const RULES = {
   lives: 3,
   hintCostSeconds: 8,

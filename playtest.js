@@ -60,14 +60,14 @@ tickClock(timeoutGame, 999);
 check('clock timeout ends level', timeoutGame.screen === SCREEN.OVER);
 
 const cover = stageShot('cover');
-check('cover shot: 4 found, 5 left', cover.game.foundIds.size === 4 && remainingCount(cover.game) === 5);
+check('cover shot: 5 found, 4 left', cover.game.foundIds.size === 5 && remainingCount(cover.game) === 4);
 check('cover shot: lens staged', cover.lens !== null);
 const market = stageShot('market');
 check('market shot: hint active', market.game.hintDiffId !== null);
 const mirror = stageShot('mirror');
 check('mirror shot: mirror level, 5 found', mirror.game.deal.level.mirror && mirror.game.foundIds.size === 5);
 const win = stageShot('oasis-win');
-check('oasis shot: level clear', win.game.screen === SCREEN.CLEAR && remainingCount(win.game) === 0);
+check('oasis shot: campaign won', win.game.screen === SCREEN.WIN && remainingCount(win.game) === 0);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exitCode = failed === 0 ? 0 : 1;

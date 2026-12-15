@@ -42,7 +42,7 @@ function text(ctx, value, x, y, size, fill, align = 'left', weight = 800) {
 function drawHud(ctx, game) {
   rect(ctx, 0, 0, STAGE.width, HUD.height, PALETTE.ink);
   text(ctx, 'BLINK', 28, 58, 52, PALETTE.paper);
-  text(ctx, 'a blink-lens spot-the-difference', 30, 84, 19, PALETTE.gold, 'left', 600);
+  text(ctx, '90 differences · 12 levels · 4 worlds', 30, 84, 19, PALETTE.gold, 'left', 600);
   if (!game.deal) return;
   const left = remainingCount(game);
   roundRect(ctx, 536, 12, 224, 72, 16, left <= 2 ? PALETTE.coral : PALETTE.teal);
@@ -170,7 +170,7 @@ function drawPanels(ctx, game, leftCanvas, rightCanvas, nowMs, particles) {
 
 function drawStrip(ctx, game) {
   rect(ctx, 0, STRIP.top, STAGE.width, STRIP.height + 16, PALETTE.ink);
-  text(ctx, '12 LEVELS · 4 SCENES · MIRROR FINALE', 28, STRIP.top + 36, 19, '#cfd8ff', 'left', 600);
+  text(ctx, '90 DIFFERENCES · MIRROR FINALE', 28, STRIP.top + 36, 19, '#cfd8ff', 'left', 600);
   LEVELS.forEach((level, i) => {
     const x = 462 + i * 46;
     const done = game.stars[i] > 0;
@@ -178,7 +178,9 @@ function drawStrip(ctx, game) {
     circle(ctx, x, STRIP.top + 28, current ? 21 : 17, done ? PALETTE.marker : current ? PALETTE.gold : '#3a4468');
     text(ctx, done ? '★' : `${i + 1}`, x, STRIP.top + 35, 17, current || done ? PALETTE.ink : PALETTE.paper, 'center');
   });
-  text(ctx, game.message && game.screen === SCREEN.PLAY ? game.message : 'H hint · Arrows + Enter', 1252, STRIP.top + 36, 18, PALETTE.gold, 'right', 600);
+  const found = game.deal ? game.foundIds.size : 0;
+  const total = game.deal ? game.deal.differences.length : 0;
+  text(ctx, `${found}/${total} FOUND · H HINT`, 1252, STRIP.top + 36, 18, PALETTE.gold, 'right', 600);
 }
 
 function drawButtons(ctx, game) {
@@ -201,13 +203,17 @@ function drawOverlay(ctx, game) {
     text(ctx, 'BLINK', 640, 252, 128, PALETTE.paper, 'center');
     text(ctx, 'a blink-lens spot-the-difference', 640, 306, 34, PALETTE.gold, 'center', 600);
     text(ctx, 'Two pictures. One is lying. Sweep the Blink Lens: real differences flicker.', 640, 362, 25, '#ffffff', 'center', 600);
-    text(ctx, '12 levels · 4 hand-drawn scenes · 5 to 10 differences · mirror finale', 640, 402, 23, '#cfd8ff', 'center', 600);
+    text(ctx, '90 differences · 12 levels · 4 worlds · mirror finale', 640, 402, 23, '#cfd8ff', 'center', 600);
     text(ctx, 'or pick a level', 640, 548, 20, '#cfd8ff', 'center', 600);
   } else if (game.screen === SCREEN.CLEAR || game.screen === SCREEN.WIN) {
     const clear = game.lastClear || { stars: 3, timeBonus: 0 };
     text(ctx, game.screen === SCREEN.WIN ? 'YOU SAW THROUGH EVERY LIE' : 'LEVEL CLEAR', 640, 262, 58, PALETTE.paper, 'center');
     text(ctx, '★'.repeat(clear.stars) + '☆'.repeat(3 - clear.stars), 640, 348, 76, PALETTE.gold, 'center');
     text(ctx, `Score ${game.score} · time bonus +${clear.timeBonus} · best combo x${Math.max(game.bestCombo, 1)}`, 640, 404, 27, '#ffffff', 'center', 600);
+    if (game.screen === SCREEN.WIN) {
+      const totalStars = game.stars.reduce((sum, s) => sum + s, 0);
+      text(ctx, `CAMPAIGN COMPLETE · ${totalStars}/36 STARS · 90 DIFFERENCES FOUND`, 640, 444, 24, PALETTE.gold, 'center');
+    }
   } else if (game.screen === SCREEN.OVER) {
     text(ctx, game.message === 'Time up' ? 'TIME UP' : 'OUT OF HEARTS', 640, 272, 72, PALETTE.paper, 'center');
     text(ctx, `${remainingCount(game)} differences stayed hidden · Score ${game.score}`, 640, 340, 28, '#ffffff', 'center', 600);
