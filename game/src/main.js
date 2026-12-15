@@ -5,6 +5,7 @@ import { stageXFor } from './differences.js';
 import { SCREEN, createGame, nextLevel, pressAt, remainingCount, startLevel, startRun, tickClock, useHint } from './state.js';
 import { buttonsFor, renderGame } from './render.js';
 import { stageShot } from './shots.js';
+import { drawDetail } from './detail.js';
 import { playClear, playClick, playFind, playHint, playMistake, playOver } from './audio-synth.js';
 
 const canvas = document.getElementById('game');
@@ -40,8 +41,11 @@ function renderScenes() {
     sceneCanvas.width = PANEL.width;
     sceneCanvas.height = PANEL.height;
   }
+  const tier = Math.floor(game.levelIndex / 4);
   game.deal.scene.draw(leftCanvas.getContext('2d'), new Set());
+  drawDetail(leftCanvas.getContext('2d'), game.deal.level.scene, tier);
   game.deal.scene.draw(rightCanvas.getContext('2d'), game.deal.mutatedIds);
+  drawDetail(rightCanvas.getContext('2d'), game.deal.level.scene, tier);
 }
 
 function resize() {

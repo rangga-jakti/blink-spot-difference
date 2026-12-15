@@ -50,7 +50,12 @@ export function stageShot(name) {
     return { game, lens: { x: stageXFor('left', target.x, true), y: PANEL.top + target.y } };
   }
   if (name === 'oasis-win') {
-    startLevel(game, 7);
+    // Campaign finale: eleven levels already starred, the mirror mirage
+    // cleared last, so the frame proves the whole 12-level run.
+    game.stars = game.stars.map((_, i) => (i < 11 ? 3 : 0));
+    game.score = 8420;
+    game.bestCombo = 8;
+    startLevel(game, 11);
     const diffs = game.deal.differences;
     for (let i = 0; i < diffs.length; i += 1) {
       tickClock(game, 5);
@@ -58,10 +63,13 @@ export function stageShot(name) {
     }
     return { game, lens: null };
   }
-  // cover: level 9 harbor, four found, five left, combo alive, lens on a lie.
+  // cover: level 9 harbor, five found, four left, combo alive, and the
+  // lens resting low on an unfound lie so both pictures stay readable.
   startLevel(game, 8);
-  const diffs = playForward(game, 4);
+  const diffs = playForward(game, 5);
   tickClock(game, 18);
-  const target = centralUnfound(game);
+  const unfound = diffs.filter((d) => !game.foundIds.has(d.id));
+  const target = unfound.sort((a, b) =>
+    Math.hypot(a.x - 430, a.y - 410) - Math.hypot(b.x - 430, b.y - 410))[0];
   return { game, lens: { x: stageXFor('left', target.x, false), y: PANEL.top + target.y } };
 }
