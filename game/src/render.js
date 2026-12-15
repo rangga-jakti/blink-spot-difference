@@ -8,17 +8,7 @@ import { drawBlinkLens } from './blink-lens.js';
 
 export function buttonsFor(game) {
   if (game.screen === SCREEN.TITLE) {
-    const buttons = [{ id: 'play', x: 490, y: 470, w: 300, h: 68, label: 'PLAY' }];
-    LEVELS.forEach((level, i) => {
-      buttons.push({
-        id: `level-${i}`,
-        x: 316 + (i % 6) * 112,
-        y: 560 + Math.floor(i / 6) * 62,
-        w: 100, h: 50,
-        label: `${i + 1}`,
-      });
-    });
-    return buttons;
+    return [{ id: 'play', x: 530, y: 632, w: 220, h: 56, label: '▶ PLAY' }];
   }
   if (game.screen === SCREEN.PLAY) {
     return [
@@ -42,7 +32,7 @@ function text(ctx, value, x, y, size, fill, align = 'left', weight = 800) {
 function drawHud(ctx, game) {
   rect(ctx, 0, 0, STAGE.width, HUD.height, PALETTE.ink);
   text(ctx, 'BLINK', 28, 58, 52, PALETTE.paper);
-  text(ctx, '90 differences · 12 levels · 4 worlds', 30, 84, 19, PALETTE.gold, 'left', 600);
+  text(ctx, 'a blink-lens spot-the-difference', 30, 84, 19, PALETTE.gold, 'left', 600);
   if (!game.deal) return;
   const left = remainingCount(game);
   roundRect(ctx, 536, 12, 224, 72, 16, left <= 2 ? PALETTE.coral : PALETTE.teal);
@@ -71,22 +61,28 @@ function drawHeart(ctx, x, y, size, fill) {
 
 function drawMarker(ctx, x, y, radius, pulse) {
   ctx.beginPath();
-  ctx.arc(x, y, radius + pulse, 0, Math.PI * 2);
-  ctx.strokeStyle = PALETTE.marker;
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(x, y, radius + pulse + 7, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+  ctx.arc(x, y, radius + pulse + 5, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)';
   ctx.lineWidth = 3;
   ctx.stroke();
-  circle(ctx, x + radius * 0.72, y - radius * 0.72, 13, PALETTE.marker);
-  text(ctx, '✓', x + radius * 0.72, y - radius * 0.72 + 7, 17, '#ffffff', 'center');
+  ctx.beginPath();
+  ctx.arc(x, y, radius + pulse, 0, Math.PI * 2);
+  ctx.strokeStyle = PALETTE.marker;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  circle(ctx, x + radius * 0.72, y - radius * 0.72, 10, PALETTE.marker);
+  text(ctx, '✓', x + radius * 0.72, y - radius * 0.72 + 5, 13, '#ffffff', 'center');
 }
 
 function drawPanels(ctx, game, leftCanvas, rightCanvas, nowMs, particles) {
   const mirror = game.deal.level.mirror;
-  for (const [panel, canvas, x] of [['left', leftCanvas, PANEL.leftX], ['right', rightCanvas, PANEL.rightX]]) {
+  // Blink comparator: holding Space flickers both panels between picture A
+  // and picture B in place, so only real differences move.
+  const blinkPhase = Math.floor(nowMs / 430) % 2;
+  const shown = game.blinkHold
+    ? [blinkPhase === 0 ? leftCanvas : rightCanvas, blinkPhase === 0 ? leftCanvas : rightCanvas]
+    : [leftCanvas, rightCanvas];
+  for (const [panel, canvas, x] of [['left', shown[0], PANEL.leftX], ['right', shown[1], PANEL.rightX]]) {
     ctx.save();
     if (game.shakeUntil && nowMs < game.shakeUntil) {
       ctx.translate(Math.sin(nowMs / 18) * 5, 0);
@@ -170,7 +166,7 @@ function drawPanels(ctx, game, leftCanvas, rightCanvas, nowMs, particles) {
 
 function drawStrip(ctx, game) {
   rect(ctx, 0, STRIP.top, STAGE.width, STRIP.height + 16, PALETTE.ink);
-  text(ctx, '90 DIFFERENCES · MIRROR FINALE', 28, STRIP.top + 36, 19, '#cfd8ff', 'left', 600);
+  text(ctx, 'HOLD SPACE TO BLINK A/B', 28, STRIP.top + 36, 19, PALETTE.gold, 'left', 700);
   LEVELS.forEach((level, i) => {
     const x = 462 + i * 46;
     const done = game.stars[i] > 0;
@@ -195,17 +191,94 @@ function drawButtons(ctx, game) {
   }
 }
 
+// Title attract mode: the two pictures fill the frame, one giant Blink Lens
+// straddles the seam split A/B over the boat, and only three thin markers
+// show. The rest of the differences stay hidden for the viewer to hunt.
+const HERO = { y: 16, h: 688, w: 616, leftX: 16, rightX: 648, cropX: 60, cropW: 465 };
+function heroPoint(panelX, diff) {
+  return {
+    x: panelX + ((diff.x - HERO.cropX) / HERO.cropW) * HERO.w,
+    y: HERO.y + (diff.y / PANEL.height) * HERO.h,
+  };
+}
+function pill(ctx, label, x, y, align = 'left') {
+  ctx.font = '700 22px system-ui, sans-serif';
+  const w = ctx.measureText(label).width + 36;
+  const px = align === 'right' ? x - w : x;
+  roundRect(ctx, px, y, w, 42, 21, 'rgba(16,24,43,0.78)');
+  text(ctx, label, px + w / 2, y + 29, 22, PALETTE.paper, 'center', 700);
+}
+function drawHero(ctx, game, leftCanvas, rightCanvas) {
+  rect(ctx, 0, 0, STAGE.width, STAGE.height, '#141233');
+  for (const [canvas, x] of [[leftCanvas, HERO.leftX], [rightCanvas, HERO.rightX]]) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, HERO.y, HERO.w, HERO.h, 18);
+    ctx.clip();
+    ctx.drawImage(canvas, HERO.cropX, 0, HERO.cropW, PANEL.height, x, HERO.y, HERO.w, HERO.h);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.roundRect(x, HERO.y, HERO.w, HERO.h, 18);
+    ctx.strokeStyle = PALETTE.paper;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  if (game.deal) {
+    for (const diff of game.deal.differences) {
+      if (!game.foundIds.has(diff.id)) continue;
+      for (const panelX of [HERO.leftX, HERO.rightX]) {
+        const p = heroPoint(panelX, diff);
+        if (p.x < panelX + 30 || p.x > panelX + HERO.w - 30) continue;
+        drawMarker(ctx, p.x, p.y, 40, 0);
+      }
+    }
+  }
+  // Giant seam lens: left half picture A, right half picture B, zoomed on
+  // the boat so its flag lie reads at thumbnail size.
+  const cx = 640; const cy = 348; const r = 150;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+  const srcW = 230; const srcH = 230;
+  ctx.drawImage(leftCanvas, 330 - srcW / 2, 345 - srcH / 2, srcW, srcH, cx - r, cy - r, r * 2, r * 2);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cx, cy - r, r, r * 2);
+  ctx.clip();
+  ctx.drawImage(rightCanvas, 330 - srcW / 2, 345 - srcH / 2, srcW, srcH, cx - r, cy - r, r * 2, r * 2);
+  ctx.restore();
+  line(ctx, cx, cy - r, cx, cy + r, 'rgba(255,246,229,0.95)', 4);
+  ctx.restore();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 12;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  line(ctx, cx + r * 0.72, cy + r * 0.72, cx + r * 1.22, cy + r * 1.22, PALETTE.ink, 22);
+  line(ctx, cx + r * 0.72, cy + r * 0.72, cx + r * 1.22, cy + r * 1.22, PALETTE.gold, 12);
+  circle(ctx, cx - r + 42, cy - r + 40, 24, PALETTE.teal);
+  text(ctx, 'A', cx - r + 42, cy - r + 49, 26, '#ffffff', 'center');
+  circle(ctx, cx + r - 42, cy - r + 40, 24, PALETTE.coral);
+  text(ctx, 'B', cx + r - 42, cy - r + 49, 26, '#ffffff', 'center');
+  text(ctx, 'BLINK', 44, 88, 68, PALETTE.paper);
+  text(ctx, 'Spot it. Blink it.', 46, 126, 27, PALETTE.gold, 'left', 700);
+  pill(ctx, '90 DIFFERENCES · 12 LEVELS', 1236, 36, 'right');
+  pill(ctx, 'HOLD SPACE TO BLINK', 36, 640);
+  pill(ctx, 'MIRROR FINALE', 1244, 640, 'right');
+  drawButtons(ctx, game);
+}
+
 function drawOverlay(ctx, game) {
-  if (game.screen === SCREEN.PLAY) return;
+  if (game.screen === SCREEN.PLAY || game.screen === SCREEN.TITLE) return;
   ctx.fillStyle = 'rgba(16,24,43,0.45)';
   rect(ctx, 0, HUD.height, STAGE.width, STAGE.height - HUD.height, ctx.fillStyle);
-  if (game.screen === SCREEN.TITLE) {
-    text(ctx, 'BLINK', 640, 252, 128, PALETTE.paper, 'center');
-    text(ctx, 'a blink-lens spot-the-difference', 640, 306, 34, PALETTE.gold, 'center', 600);
-    text(ctx, 'Two pictures. One is lying. Sweep the Blink Lens: real differences flicker.', 640, 362, 25, '#ffffff', 'center', 600);
-    text(ctx, '90 differences · 12 levels · 4 worlds · mirror finale', 640, 402, 23, '#cfd8ff', 'center', 600);
-    text(ctx, 'or pick a level', 640, 548, 20, '#cfd8ff', 'center', 600);
-  } else if (game.screen === SCREEN.CLEAR || game.screen === SCREEN.WIN) {
+  if (game.screen === SCREEN.CLEAR || game.screen === SCREEN.WIN) {
     const clear = game.lastClear || { stars: 3, timeBonus: 0 };
     text(ctx, game.screen === SCREEN.WIN ? 'YOU SAW THROUGH EVERY LIE' : 'LEVEL CLEAR', 640, 262, 58, PALETTE.paper, 'center');
     text(ctx, '★'.repeat(clear.stars) + '☆'.repeat(3 - clear.stars), 640, 348, 76, PALETTE.gold, 'center');
@@ -223,6 +296,10 @@ function drawOverlay(ctx, game) {
 }
 
 export function renderGame(ctx, game, leftCanvas, rightCanvas, lens, nowMs, particles) {
+  if (game.screen === SCREEN.TITLE && game.deal) {
+    drawHero(ctx, game, leftCanvas, rightCanvas);
+    return;
+  }
   rect(ctx, 0, 0, STAGE.width, STAGE.height, '#1b2440');
   if (game.deal) drawPanels(ctx, game, leftCanvas, rightCanvas, nowMs, particles);
   drawHud(ctx, game);

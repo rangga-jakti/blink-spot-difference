@@ -88,6 +88,12 @@ function announce() {
 }
 
 function handlePress(x, y) {
+  if (game.screen === SCREEN.TITLE) {
+    playClick();
+    startRun(game);
+    announce();
+    return;
+  }
   for (const button of buttonsFor(game)) {
     if (x < button.x || x > button.x + button.w || y < button.y || y > button.y + button.h) continue;
     playClick();
@@ -136,7 +142,11 @@ window.addEventListener('keydown', (event) => {
   else if (event.key === 'ArrowRight') game.reticle.x += step;
   else if (event.key === 'ArrowUp') game.reticle.y -= step;
   else if (event.key === 'ArrowDown') game.reticle.y += step;
-  else if (event.key === 'Enter' || event.key === ' ') {
+  else if (event.key === ' ') {
+    game.blinkHold = true;
+    event.preventDefault();
+    return;
+  } else if (event.key === 'Enter') {
     handlePress(game.reticle.x, game.reticle.y);
     event.preventDefault();
     return;
@@ -153,6 +163,10 @@ window.addEventListener('keydown', (event) => {
   game.reticle.y = Math.max(0, Math.min(STAGE.height, game.reticle.y));
   lens = { ...game.reticle };
   event.preventDefault();
+});
+
+window.addEventListener('keyup', (event) => {
+  if (event.key === ' ') game.blinkHold = false;
 });
 
 let lastMs = performance.now();

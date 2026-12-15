@@ -26,6 +26,7 @@ export function createGame(seed = 20261215) {
     elapsed: 0,
     lastFind: null,
     lastMistake: null,
+    blinkHold: false,
     message: '',
   };
 }
