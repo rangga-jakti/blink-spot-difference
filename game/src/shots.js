@@ -63,13 +63,15 @@ export function stageShot(name) {
     }
     return { game, lens: null };
   }
-  // cover: level 9 harbor, five found, four left, combo alive, and the
-  // lens resting low on an unfound lie so both pictures stay readable.
+  // cover: the title attract hero on level 9 harbor, three found and six
+  // still hiding, giant seam lens split A/B over the boat.
   startLevel(game, 8);
-  const diffs = playForward(game, 5);
-  tickClock(game, 18);
-  const unfound = diffs.filter((d) => !game.foundIds.has(d.id));
-  const target = unfound.sort((a, b) =>
-    Math.hypot(a.x - 430, a.y - 410) - Math.hypot(b.x - 430, b.y - 410))[0];
-  return { game, lens: { x: stageXFor('left', target.x, false), y: PANEL.top + target.y } };
+  for (const id of ['lamp-room', 'sail-stripe', 'buoy']) {
+    const diff = game.deal.differences.find((d) => d.id === id);
+    tickClock(game, 6);
+    pressDifference(game, diff, id === 'buoy' ? 'right' : 'left');
+  }
+  tickClock(game, 6);
+  game.screen = 'title';
+  return { game, lens: null };
 }
